@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Churn"/>
+<meta name="theme-color" content="#ffffff"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icons/icon-192.png"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/tabler-icons.min.css"/>
+<title>Churn Tracker</title>
+<style>
+:root{
+  --bg:#ffffff;--bg2:#f5f5f7;--bg3:#ebebed;
+  --text:#1d1d1f;--text2:#6e6e73;--text3:#aeaeb2;
+  --border:#d2d2d7;--border2:#e5e5ea;
+  --green:#1a9e75;--green-bg:#e1f5ee;--green-text:#085041;
+  --amber:#ba7517;--amber-bg:#fef3e2;--amber-text:#633806;
+  --red:#a32d2d;--red-bg:#fcebeb;
+  --blue-bg:#e6f1fb;--blue-text:#0c447c;
+  --radius:12px;--radius-sm:8px;
+  --safe-top:env(safe-area-inset-top);
+  --safe-bottom:env(safe-area-inset-bottom);
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#1c1c1e;--bg2:#2c2c2e;--bg3:#3a3a3c;
+    --text:#f2f2f7;--text2:#aeaeb2;--text3:#636366;
+    --border:#3a3a3c;--border2:#48484a;
+    --green:#30d158;--green-bg:#0d2e1f;--green-text:#30d158;
+    --amber:#ffd60a;--amber-bg:#2e2106;--amber-text:#ffd60a;
+    --red:#ff453a;--red-bg:#2e0d0d;
+    --blue-bg:#0d1e2e;--blue-text:#64a8f5;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',sans-serif;background:var(--bg2);color:var(--text)}
+#app{height:100%;display:flex;flex-direction:column;max-width:430px;margin:0 auto;background:var(--bg);position:relative;overflow:hidden}
+/* Status / nav */
+.status-bar{height:calc(44px + var(--safe-top));padding-top:var(--safe-top);display:flex;align-items:center;justify-content:space-between;padding-left:20px;padding-right:20px;background:var(--bg);font-size:12px;font-weight:600;color:var(--text);flex-shrink:0}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:var(--text3);transition:background .3s}
+.sync-dot.syncing{background:var(--amber);animation:pulse 1s infinite}
+.sync-dot.ok{background:var(--green)}
+.sync-dot.err{background:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.navbar{background:var(--bg);padding:4px 20px 14px;flex-shrink:0}
+.navbar h1{font-size:24px;font-weight:700;letter-spacing:-.3px;color:var(--text)}
+.navbar .sub{font-size:13px;color:var(--text2);margin-top:2px}
+.tabs{display:flex;border-bottom:0.5px solid var(--border2);background:var(--bg);padding:0 20px;flex-shrink:0}
+.tab{flex:1;padding:10px 0;font-size:13px;font-weight:500;text-align:center;cursor:pointer;border-bottom:2.5px solid transparent;color:var(--text2);transition:all .15s;user-select:none}
+.tab.active{color:var(--text);border-bottom-color:var(--text)}
+.content{flex:1;overflow-y:auto;padding:16px 16px calc(90px + var(--safe-bottom));-webkit-overflow-scrolling:touch}
+/* Bottom nav */
+.bottom-nav{position:absolute;bottom:0;left:0;right:0;height:calc(64px + var(--safe-bottom));padding-bottom:var(--safe-bottom);background:var(--bg);border-top:.5px solid var(--border2);display:flex;align-items:center;z-index:10;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.bn-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;color:var(--text3);transition:color .15s;padding:8px 0;user-select:none}
+.bn-item.active{color:var(--text)}
+.bn-item i{font-size:22px}
+.bn-item span{font-size:10px;font-weight:500}
+/* FAB */
+.fab{position:absolute;bottom:calc(74px + var(--safe-bottom));right:16px;width:50px;height:50px;border-radius:50%;background:var(--text);color:var(--bg);display:flex;align-items:center;justify-content:center;font-size:26px;cursor:pointer;border:none;z-index:11;box-shadow:0 4px 14px rgba(0,0,0,.2);transition:transform .1s}
+.fab:active{transform:scale(.93)}
+/* Stats */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.stat-card{background:var(--bg2);border-radius:var(--radius);padding:14px 15px}
+.stat-card label{font-size:12px;color:var(--text2);display:block;margin-bottom:5px;font-weight:500}
+.stat-val{font-size:22px;font-weight:600;color:var(--text)}
+.stat-val.green{color:var(--green)}
+.stat-val.amber{color:var(--amber)}
+.stat-val.red{color:var(--red)}
+/* Section */
+.section-hd{font-size:12px;font-weight:600;color:var(--text2);letter-spacing:.04em;text-transform:uppercase;margin:18px 0 9px}
+/* Card tile */
+.bank-group{margin-bottom:16px}
+.bank-lbl{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.card-tile{background:var(--bg);border:.5px solid var(--border2);border-radius:var(--radius);padding:14px 16px;margin-bottom:9px;cursor:pointer;transition:border-color .15s;-webkit-user-select:none}
+.card-tile:active{border-color:var(--border)}
+.ct-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:3px}
+.ct-name{font-size:15px;font-weight:600;color:var(--text);line-height:1.3}
+.ct-sub{font-size:12px;color:var(--text2);margin-bottom:7px}
+.badge{font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;white-space:nowrap;flex-shrink:0;margin-left:8px}
+.b-active{background:var(--green-bg);color:var(--green-text)}
+.b-earned{background:var(--blue-bg);color:var(--blue-text)}
+.b-switched{background:var(--bg3);color:var(--text2)}
+.b-archived{background:var(--bg3);color:var(--text3)}
+.ct-row{display:flex;justify-content:space-between;align-items:center}
+.ct-meta{font-size:12px;color:var(--text2)}
+.profit-pos{font-size:14px;font-weight:600;color:var(--green)}
+.profit-neg{font-size:14px;font-weight:600;color:var(--red)}
+/* Progress */
+.prog-wrap{margin-top:10px}
+.prog-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:5px}
+.prog-bar{height:4px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.prog-fill{height:100%;border-radius:4px;background:var(--green);transition:width .4s}
+.prog-fill.warn{background:var(--amber)}
+.prog-fill.urgent{background:var(--red)}
+.dl-label{font-size:11px;margin-top:5px;font-weight:500}
+.dl-ok{color:var(--green)}.dl-warn{color:var(--amber)}.dl-urgent{color:var(--red)}
+.tl-badge{font-size:11px;color:var(--text3);margin-top:7px;display:flex;align-items:center;gap:4px}
+/* Alert cards */
+.alert-tile{background:var(--bg);border:.5px solid #fac775;border-radius:var(--radius-sm);padding:11px 14px;margin-bottom:8px;cursor:pointer}
+.at-title{font-size:13px;font-weight:600;color:var(--amber-text)}
+.at-sub{font-size:12px;color:var(--amber);margin-top:2px}
+/* Empty */
+.empty{text-align:center;padding:50px 20px;color:var(--text2);font-size:14px;line-height:1.7}
+.empty i{font-size:44px;display:block;margin-bottom:12px;color:var(--text3)}
+/* Overlay / sheet */
+.overlay{display:none;position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:50;align-items:flex-end}
+.overlay.open{display:flex}
+.sheet{background:var(--bg);border-radius:20px 20px 0 0;padding:20px 20px calc(24px + var(--safe-bottom));width:100%;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sheet-handle{width:36px;height:4px;border-radius:4px;background:var(--border);margin:0 auto 16px}
+.sheet h2{font-size:19px;font-weight:700;color:var(--text);margin-bottom:16px}
+.close-btn{float:right;background:none;border:none;font-size:22px;cursor:pointer;color:var(--text2);line-height:1;padding:0}
+/* Form */
+.field{margin-bottom:13px}
+.field label{font-size:13px;font-weight:500;color:var(--text2);display:block;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;font-size:15px;padding:10px 13px;border:.5px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);color:var(--text);appearance:none;-webkit-appearance:none;outline:none;transition:border-color .15s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--text2)}
+.field textarea{resize:vertical;min-height:65px;font-family:inherit}
+.field input[readonly]{background:var(--bg2);color:var(--text2)}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.divider{height:.5px;background:var(--border2);margin:15px 0}
+.form-section{font-size:12px;font-weight:600;color:var(--text2);letter-spacing:.04em;text-transform:uppercase;margin:16px 0 10px}
+/* Buttons */
+.btn-primary{width:100%;padding:14px;border-radius:var(--radius-sm);background:var(--text);color:var(--bg);font-size:15px;font-weight:600;border:none;cursor:pointer;margin-top:8px;font-family:inherit;transition:opacity .15s}
+.btn-primary:active{opacity:.8}
+.btn-sec{flex:1;padding:11px;border-radius:var(--radius-sm);background:var(--bg2);color:var(--text);font-size:14px;font-weight:500;border:none;cursor:pointer;font-family:inherit}
+.btn-danger{width:100%;padding:12px;border-radius:var(--radius-sm);background:var(--red-bg);color:var(--red);font-size:14px;font-weight:500;border:none;cursor:pointer;margin-top:8px;font-family:inherit}
+.action-row{display:flex;gap:8px;margin-top:14px}
+/* Detail rows */
+.ds{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:.5px solid var(--border2);font-size:14px}
+.ds:last-child{border-bottom:none}
+.ds-lbl{color:var(--text2)}
+.ds-val{font-weight:600;color:var(--text);text-align:right;max-width:60%}
+.notes-box{background:var(--bg2);border-radius:var(--radius-sm);padding:11px 14px;font-size:13px;color:var(--text2);line-height:1.6;margin-top:6px;word-break:break-word}
+/* Timeline */
+.tl{margin-top:6px}
+.tl-item{display:flex;gap:12px;padding:10px 0;border-bottom:.5px solid var(--border2)}
+.tl-item:last-child{border-bottom:none}
+.tl-dot-col{display:flex;flex-direction:column;align-items:center}
+.tl-dot{width:11px;height:11px;border-radius:50%;background:var(--green);margin-top:4px;flex-shrink:0}
+.tl-dot.old{background:var(--border)}
+.tl-line{flex:1;width:1.5px;background:var(--border2);margin-top:4px;min-height:20px}
+.tl-body{flex:1;padding-bottom:4px}
+.tl-name{font-size:14px;font-weight:600;color:var(--text)}
+.tl-date{font-size:12px;color:var(--text2);margin-top:2px}
+.tl-profit{font-size:12px;font-weight:600;margin-top:3px}
+.hidden{display:none!important}
+/* Toast */
+.toast{position:absolute;bottom:calc(80px + var(--safe-bottom));left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 18px;border-radius:20px;font-size:13px;font-weight:500;z-index:100;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+/* Desktop */
+@media(min-width:431px){
+  body{background:#e8e8ed}
+  #app{border-radius:20px;margin:24px auto;height:calc(100vh - 48px);box-shadow:0 8px 40px rgba(0,0,0,.18)}
+  .status-bar{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="status-bar">
+    <span>9:41</span>
+    <div style="display:flex;align-items:center;gap:6px">
+      <div class="sync-dot" id="sync-dot" title="Sync status"></div>
+      <i class="ti ti-wifi" style="font-size:14px"></i>
+    </div>
+  </div>
+
+  <div class="navbar">
+    <h1>Churn Tracker</h1>
+    <div class="sub" id="summary-sub">Loading…</div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('dashboard')">Dashboard</div>
+    <div class="tab" onclick="switchTab('alerts')">Alerts</div>
+    <div class="tab" onclick="switchTab('all')">All Cards</div>
+  </div>
+
+  <div class="content" id="main-content"></div>
+
+  <button class="fab" onclick="openAddSheet()" aria-label="Add card"><i class="ti ti-plus"></i></button>
+
+  <div class="bottom-nav">
+    <div class="bn-item active" onclick="switchTab('dashboard')"><i class="ti ti-layout-dashboard"></i><span>Dashboard</span></div>
+    <div class="bn-item" onclick="switchTab('alerts')"><i class="ti ti-bell"></i><span>Alerts</span></div>
+    <div class="bn-item" onclick="switchTab('all')"><i class="ti ti-credit-card"></i><span>Cards</span></div>
+    <div class="bn-item" onclick="openAddSheet()"><i class="ti ti-plus"></i><span>Add</span></div>
+  </div>
+
+  <!-- ADD/EDIT SHEET -->
+  <div class="overlay" id="add-overlay">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <button class="close-btn" onclick="closeOverlay('add-overlay')"><i class="ti ti-x"></i></button>
+      <h2 id="add-title">Add Card</h2>
+      <div class="form-section">Card info</div>
+      <div class="field"><label>Bank / Issuer</label><input id="f-bank" placeholder="e.g. Amex, Chase, TD, CIBC"/></div>
+      <div class="field"><label>Card name</label><input id="f-name" placeholder="e.g. Cobalt, Sapphire Preferred"/></div>
+      <div class="field"><label>Last 4 digits</label><input id="f-last4" placeholder="4321" maxlength="4" inputmode="numeric"/></div>
+      <div class="field-row">
+        <div class="field"><label>Open date</label><input id="f-open" type="date"/></div>
+        <div class="field"><label>Close / switch date</label><input id="f-close" type="date"/></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Annual fee ($)</label><input id="f-af" type="number" placeholder="0" min="0"/></div>
+        <div class="field"><label>Chexy fee ($)</label><input id="f-chexy" type="number" placeholder="0" min="0"/></div>
+      </div>
+      <div class="divider"></div>
+      <div class="form-section">Spend requirement</div>
+      <div class="field-row">
+        <div class="field"><label>Spend required ($)</label><input id="f-spend-req" type="number" placeholder="3000"/></div>
+        <div class="field"><label>Deadline (days)</label><input id="f-deadline" type="number" placeholder="90"/></div>
+      </div>
+      <div class="field"><label>Spend so far ($)</label><input id="f-spend-done" type="number" placeholder="0"/></div>
+      <div class="divider"></div>
+      <div class="form-section">Bonus</div>
+      <div class="field"><label>Bonus type</label>
+        <select id="f-bonus-type" onchange="onBonusTypeChange()">
+          <option value="cashback">Cash back</option>
+          <option value="points">Bonus points</option>
+        </select>
+      </div>
+      <div id="cashback-fields">
+        <div class="field-row">
+          <div class="field"><label>Expected bonus ($)</label><input id="f-cb-exp" type="number" placeholder="500"/></div>
+          <div class="field"><label>Actual bonus ($)</label><input id="f-cb-act" type="number" placeholder="—"/></div>
+        </div>
+      </div>
+      <div id="points-fields" class="hidden">
+        <div class="field-row">
+          <div class="field"><label>Expected points</label><input id="f-pts-exp" type="number" placeholder="60000"/></div>
+          <div class="field"><label>CPP (cents)</label><input id="f-cpp" type="number" placeholder="1.5" step="0.1" oninput="calcPtsVal()"/></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Actual points received</label><input id="f-pts-act" type="number" placeholder="—" oninput="calcPtsVal()"/></div>
+          <div class="field"><label>Actual value ($)</label><input id="f-pts-val" type="number" placeholder="auto" readonly/></div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="form-section">Status & notes</div>
+      <div class="field"><label>Status</label>
+        <select id="f-status">
+          <option value="active">Active</option>
+          <option value="bonus-earned">Bonus earned</option>
+          <option value="switched">Switched</option>
+          <option value="archived">Archived</option>
+        </select>
+      </div>
+      <div class="field"><label>Notes</label><textarea id="f-notes" placeholder="Referral link, retention offer, 5/24 slot…"></textarea></div>
+      <button class="btn-primary" onclick="saveCard()">Save Card</button>
+    </div>
+  </div>
+
+  <!-- DETAIL SHEET -->
+  <div class="overlay" id="detail-overlay">
+    <div class="sheet" id="detail-content"></div>
+  </div>
+
+  <!-- SWITCH SHEET -->
+  <div class="overlay" id="switch-overlay">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <button class="close-btn" onclick="closeOverlay('switch-overlay')"><i class="ti ti-x"></i></button>
+      <h2>Product Switch</h2>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:14px">Archive the current card and add the new product to the same tradeline.</p>
+      <div class="form-section">Close current card</div>
+      <div class="field"><label>Close date</label><input id="sw-close" type="date"/></div>
+      <div class="divider"></div>
+      <div class="form-section">New card details</div>
+      <div class="field"><label>New card name</label><input id="sw-name" placeholder="e.g. CIBC Dividend Visa"/></div>
+      <div class="field"><label>Last 4 digits (new card)</label><input id="sw-last4" placeholder="4321" maxlength="4" inputmode="numeric"/></div>
+      <div class="field-row">
+        <div class="field"><label>Open date</label><input id="sw-open" type="date"/></div>
+        <div class="field"><label>Annual fee ($)</label><input id="sw-af" type="number" placeholder="0"/></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Spend required ($)</label><input id="sw-spend-req" type="number" placeholder="0"/></div>
+        <div class="field"><label>Deadline (days)</label><input id="sw-deadline" type="number" placeholder="90"/></div>
+      </div>
+      <div class="field"><label>Chexy fee ($)</label><input id="sw-chexy" type="number" placeholder="0"/></div>
+      <div class="field"><label>Bonus type</label>
+        <select id="sw-bonus-type" onchange="onSwBonusTypeChange()">
+          <option value="cashback">Cash back</option>
+          <option value="points">Bonus points</option>
+        </select>
+      </div>
+      <div id="sw-cb-fields">
+        <div class="field-row">
+          <div class="field"><label>Expected bonus ($)</label><input id="sw-cb-exp" type="number" placeholder="500"/></div>
+          <div class="field"><label>Actual bonus ($)</label><input id="sw-cb-act" type="number" placeholder="—"/></div>
+        </div>
+      </div>
+      <div id="sw-pts-fields" class="hidden">
+        <div class="field-row">
+          <div class="field"><label>Expected points</label><input id="sw-pts-exp" type="number" placeholder="60000"/></div>
+          <div class="field"><label>CPP (cents)</label><input id="sw-cpp" type="number" placeholder="1.5" step="0.1" oninput="calcSwPtsVal()"/></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Actual points</label><input id="sw-pts-act" type="number" placeholder="—" oninput="calcSwPtsVal()"/></div>
+          <div class="field"><label>Actual value ($)</label><input id="sw-pts-val" type="number" placeholder="auto" readonly/></div>
+        </div>
+      </div>
+      <div class="field" style="margin-top:12px"><label>Notes</label><textarea id="sw-notes" placeholder="Reason for switch, retention offer…"></textarea></div>
+      <button class="btn-primary" onclick="doSwitch()">Confirm Switch</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://cswbcqjugkxmvynblhch.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNzd2JjcWp1Z2t4bXZ5bmJsaGNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE5MDQwMTMsImV4cCI6MjA5NzQ4MDAxM30.xgxmqRr8Cwrfze4zle21dNkkiS4CTcokpuD8F4GYOHQ';
+const HEADERS = {'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Prefer':'return=representation'};
+
+let cards = [];
+let currentTab = 'dashboard';
+let editingId = null;
+let switchingId = null;
+
+// ── Supabase ──────────────────────────────────────────────
+function setSyncStatus(s){ // 'syncing' | 'ok' | 'err' | ''
+  const d=document.getElementById('sync-dot');
+  d.className='sync-dot'+(s?' '+s:'');
+}
+
+async function dbFetch(){
+  setSyncStatus('syncing');
+  try{
+    const r=await fetch(`${SUPABASE_URL}/rest/v1/cards?select=*&order=updated_at.desc`,{headers:HEADERS});
+    if(!r.ok) throw new Error(r.status);
+    const rows=await r.json();
+    cards=rows.map(row=>({...row.data,id:row.id,tradelineId:row.tradeline_id}));
+    localStorage.setItem('churn_cache',JSON.stringify(cards));
+    setSyncStatus('ok');
+  }catch(e){
+    console.warn('Fetch failed, using cache',e);
+    const c=localStorage.getItem('churn_cache');
+    if(c) cards=JSON.parse(c);
+    setSyncStatus('err');
+    showToast('Offline — showing cached data');
+  }
+  render();
+}
+
+async function dbUpsert(card){
+  setSyncStatus('syncing');
+  try{
+    const body={id:card.id,tradeline_id:card.tradelineId,data:card,updated_at:new Date().toISOString()};
+    const r=await fetch(`${SUPABASE_URL}/rest/v1/cards`,{method:'POST',headers:{...HEADERS,'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(body)});
+    if(!r.ok) throw new Error(await r.text());
+    setSyncStatus('ok');
+  }catch(e){
+    console.error('Upsert failed',e);
+    setSyncStatus('err');
+    showToast('Sync failed — saved locally');
+  }
+  localStorage.setItem('churn_cache',JSON.stringify(cards));
+}
+
+async function dbDelete(id){
+  setSyncStatus('syncing');
+  try{
+    const r=await fetch(`${SUPABASE_URL}/rest/v1/cards?id=eq.${id}`,{method:'DELETE',headers:HEADERS});
+    if(!r.ok) throw new Error(r.status);
+    setSyncStatus('ok');
+  }catch(e){
+    setSyncStatus('err');
+    showToast('Delete sync failed');
+  }
+  localStorage.setItem('churn_cache',JSON.stringify(cards));
+}
+
+// ── Helpers ───────────────────────────────────────────────
+function fmtM(n){return '$'+(Math.abs(n)||0).toLocaleString('en-CA',{minimumFractionDigits:0,maximumFractionDigits:0});}
+function daysSince(d){return d?Math.floor((Date.now()-new Date(d))/86400000):0;}
+function daysLeft(openDate,dd){return (parseFloat(dd)||90)-daysSince(openDate);}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2);}
+
+function calcProfit(c){
+  let bonus=0;
+  if(c.bonusType==='points'){
+    bonus=(parseFloat(c.ptsAct)||0)*(parseFloat(c.cpp)||0)/100;
+  } else {
+    bonus=parseFloat(c.cbAct)||0;
+  }
+  return bonus-(parseFloat(c.af)||0)-(parseFloat(c.chexy)||0);
+}
+
+function tradeline(c){
+  return cards.filter(x=>x.tradelineId===c.tradelineId).sort((a,b)=>new Date(a.openDate||0)-new Date(b.openDate||0));
+}
+
+function statusLabel(s){return {active:'Active','bonus-earned':'Bonus earned',switched:'Switched',archived:'Archived'}[s]||s;}
+function statusClass(s){return {active:'b-active','bonus-earned':'b-earned',switched:'b-switched',archived:'b-archived'}[s]||'b-archived';}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// ── Render helpers ────────────────────────────────────────
+function renderCardTile(c){
+  const dl=daysLeft(c.openDate,c.deadlineDays);
+  const spendReq=parseFloat(c.spendReq)||0;
+  const spendDone=parseFloat(c.spendDone)||0;
+  const pct=spendReq>0?Math.min(100,Math.round(spendDone/spendReq*100)):0;
+  const profit=calcProfit(c);
+  const showProg=c.status==='active'&&spendReq>0;
+  const isWarn=dl<=14,isUrgent=dl<=5;
+
+  let prog='';
+  if(showProg){
+    const fc=isUrgent?'urgent':isWarn?'warn':'';
+    const dlClass=isUrgent?'dl-urgent':isWarn?'dl-warn':'dl-ok';
+    prog=`<div class="prog-wrap">
+      <div class="prog-labels"><span>${fmtM(spendDone)} spent</span><span>${fmtM(spendReq)} req · ${pct}%</span></div>
+      <div class="prog-bar"><div class="prog-fill ${fc}" style="width:${pct}%"></div></div>
+      <div class="dl-label ${dlClass}"><i class="ti ti-clock"></i> ${dl>0?dl+' days left on deadline':'Deadline passed'}</div>
+    </div>`;
+  }
+
+  const tl=tradeline(c);
+  const isLatest=tl[tl.length-1]?.id===c.id;
+  const histBadge=tl.length>1&&isLatest?`<div class="tl-badge"><i class="ti ti-history"></i> ${tl.length} cards in tradeline</div>`:'';
+
+  return `<div class="card-tile" onclick="openDetail('${c.id}')">
+    <div class="ct-top">
+      <div>
+        <div class="ct-name">${c.name||'Unnamed'}</div>
+        <div class="ct-sub">${c.bank||''}${c.last4?' •••• '+c.last4:''}</div>
+      </div>
+      <div class="badge ${statusClass(c.status)}">${statusLabel(c.status)}</div>
+    </div>
+    <div class="ct-row">
+      <div class="ct-meta">Opened ${c.openDate||'—'}</div>
+      <div class="${profit>=0?'profit-pos':'profit-neg'}">${profit>=0?'+':'−'}${fmtM(profit)}</div>
+    </div>
+    ${prog}${histBadge}
+  </div>`;
+}
+
+function groupByBank(list){
+  const g={};
+  list.forEach(c=>{const b=c.bank||'Unknown';if(!g[b])g[b]=[];g[b].push(c);});
+  return g;
+}
+
+// ── Tabs ──────────────────────────────────────────────────
+function renderDashboard(){
+  const totalProfit=cards.reduce((s,c)=>s+calcProfit(c),0);
+  const active=cards.filter(c=>c.status==='active');
+  const urgentSpend=active.filter(c=>{
+    const dl=daysLeft(c.openDate,c.deadlineDays);
+    return parseFloat(c.spendReq||0)>0&&(parseFloat(c.spendDone)||0)<parseFloat(c.spendReq||0)&&dl<=30;
+  });
+  const afSoon=cards.filter(c=>{
+    if(!c.openDate||!c.af||parseFloat(c.af)===0||c.status==='archived') return false;
+    return (365-daysSince(c.openDate)%365)<=60;
+  });
+
+  document.getElementById('summary-sub').textContent=`${cards.length} card${cards.length!==1?'s':''} · ${totalProfit>=0?'+':''}${fmtM(totalProfit)} total profit`;
+
+  let html=`<div class="stat-grid">
+    <div class="stat-card"><label>Total profit</label><div class="stat-val ${totalProfit>=0?'green':'red'}">${totalProfit>=0?'+':'−'}${fmtM(totalProfit)}</div></div>
+    <div class="stat-card"><label>Active cards</label><div class="stat-val">${active.length}</div></div>
+    <div class="stat-card"><label>Spend deadlines</label><div class="stat-val ${urgentSpend.length>0?'amber':''}">${urgentSpend.length} soon</div></div>
+    <div class="stat-card"><label>Annual fees due</label><div class="stat-val ${afSoon.length>0?'amber':''}">${afSoon.length} in 60d</div></div>
+  </div>`;
+
+  if(urgentSpend.length>0){
+    html+=`<div class="section-hd">⚠ Spend deadlines</div>`;
+    urgentSpend.sort((a,b)=>daysLeft(a.openDate,a.deadlineDays)-daysLeft(b.openDate,b.deadlineDays)).forEach(c=>{html+=renderCardTile(c);});
+  }
+
+  const rest=active.filter(c=>!urgentSpend.find(u=>u.id===c.id));
+  const byBank=groupByBank(rest);
+  Object.keys(byBank).sort().forEach(b=>{
+    html+=`<div class="section-hd">${b}</div>`;
+    byBank[b].forEach(c=>{html+=renderCardTile(c);});
+  });
+
+  if(cards.length===0) html+=`<div class="empty"><i class="ti ti-credit-card"></i>No cards yet.<br>Tap + to add your first card.</div>`;
+  document.getElementById('main-content').innerHTML=html;
+}
+
+function renderAlerts(){
+  let html='';
+  const active=cards.filter(c=>c.status==='active');
+  const urgentSpend=active.filter(c=>{
+    const dl=daysLeft(c.openDate,c.deadlineDays);
+    return parseFloat(c.spendReq||0)>0&&(parseFloat(c.spendDone)||0)<parseFloat(c.spendReq||0)&&dl<=30;
+  }).sort((a,b)=>daysLeft(a.openDate,a.deadlineDays)-daysLeft(b.openDate,b.deadlineDays));
+
+  const afSoon=cards.filter(c=>{
+    if(!c.openDate||!c.af||parseFloat(c.af)===0||c.status==='archived') return false;
+    return (365-daysSince(c.openDate)%365)<=60;
+  });
+
+  if(urgentSpend.length>0){
+    html+=`<div class="section-hd">Spend deadlines</div>`;
+    urgentSpend.forEach(c=>{
+      const dl=daysLeft(c.openDate,c.deadlineDays);
+      const left=(parseFloat(c.spendReq)||0)-(parseFloat(c.spendDone)||0);
+      html+=`<div class="alert-tile" onclick="openDetail('${c.id}')"><div class="at-title"><i class="ti ti-clock"></i> ${c.bank} ${c.name}</div><div class="at-sub">${fmtM(left)} left · ${dl>0?dl+' days':'OVERDUE'}</div></div>`;
+    });
+  }
+
+  if(afSoon.length>0){
+    html+=`<div class="section-hd">Annual fees due in 60 days</div>`;
+    afSoon.forEach(c=>{
+      const due=365-daysSince(c.openDate)%365;
+      html+=`<div class="alert-tile" onclick="openDetail('${c.id}')"><div class="at-title"><i class="ti ti-calendar"></i> ${c.bank} ${c.name}</div><div class="at-sub">${fmtM(parseFloat(c.af))} due in ~${due} days</div></div>`;
+    });
+  }
+
+  if(!urgentSpend.length&&!afSoon.length) html=`<div class="empty"><i class="ti ti-circle-check" style="color:var(--green)"></i>No urgent alerts.<br>You're on track!</div>`;
+  document.getElementById('main-content').innerHTML=html;
+}
+
+function renderAll(){
+  const byBank=groupByBank(cards);
+  const banks=Object.keys(byBank).sort();
+  let html='';
+  if(!banks.length) html=`<div class="empty"><i class="ti ti-credit-card"></i>No cards yet.<br>Tap + to add your first card.</div>`;
+  banks.forEach(b=>{
+    html+=`<div class="bank-group"><div class="bank-lbl"><i class="ti ti-building-bank"></i>${b}</div>`;
+    byBank[b].forEach(c=>{html+=renderCardTile(c);});
+    html+='</div>';
+  });
+  document.getElementById('main-content').innerHTML=html;
+}
+
+function render(){
+  if(currentTab==='dashboard') renderDashboard();
+  else if(currentTab==='alerts') renderAlerts();
+  else renderAll();
+}
+
+function switchTab(t){
+  currentTab=t;
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',['dashboard','alerts','all'][i]===t));
+  document.querySelectorAll('.bn-item').forEach((el,i)=>el.classList.toggle('active',['dashboard','alerts','all','add'][i]===t));
+  render();
+}
+
+// ── Overlays ──────────────────────────────────────────────
+function closeOverlay(id){document.getElementById(id).classList.remove('open');}
+
+// ── Form logic ────────────────────────────────────────────
+function onBonusTypeChange(){
+  const v=document.getElementById('f-bonus-type').value;
+  document.getElementById('cashback-fields').classList.toggle('hidden',v!=='cashback');
+  document.getElementById('points-fields').classList.toggle('hidden',v!=='points');
+}
+function calcPtsVal(){
+  const pts=parseFloat(document.getElementById('f-pts-act').value)||0;
+  const cpp=parseFloat(document.getElementById('f-cpp').value)||0;
+  document.getElementById('f-pts-val').value=pts&&cpp?(pts*cpp/100).toFixed(2):'';
+}
+function onSwBonusTypeChange(){
+  const v=document.getElementById('sw-bonus-type').value;
+  document.getElementById('sw-cb-fields').classList.toggle('hidden',v!=='cashback');
+  document.getElementById('sw-pts-fields').classList.toggle('hidden',v!=='points');
+}
+function calcSwPtsVal(){
+  const pts=parseFloat(document.getElementById('sw-pts-act').value)||0;
+  const cpp=parseFloat(document.getElementById('sw-cpp').value)||0;
+  document.getElementById('sw-pts-val').value=pts&&cpp?(pts*cpp/100).toFixed(2):'';
+}
+
+function clearAddForm(){
+  ['f-bank','f-name','f-last4','f-open','f-close','f-af','f-chexy','f-spend-req','f-deadline','f-spend-done',
+   'f-cb-exp','f-cb-act','f-pts-exp','f-cpp','f-pts-act','f-pts-val','f-notes'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.value='';
+  });
+  document.getElementById('f-status').value='active';
+  document.getElementById('f-bonus-type').value='cashback';
+  onBonusTypeChange();
+}
+
+function openAddSheet(){
+  editingId=null;
+  document.getElementById('add-title').textContent='Add Card';
+  clearAddForm();
+  document.getElementById('add-overlay').classList.add('open');
+}
+
+function editCard(id){
+  const c=cards.find(x=>x.id===id);if(!c)return;
+  editingId=id;
+  document.getElementById('add-title').textContent='Edit Card';
+  clearAddForm();
+  const m={'f-bank':c.bank,'f-name':c.name,'f-last4':c.last4,'f-open':c.openDate,'f-close':c.closeDate,
+    'f-af':c.af,'f-chexy':c.chexy,'f-spend-req':c.spendReq,'f-deadline':c.deadlineDays,
+    'f-spend-done':c.spendDone,'f-cb-exp':c.cbExp,'f-cb-act':c.cbAct,
+    'f-pts-exp':c.ptsExp,'f-cpp':c.cpp,'f-pts-act':c.ptsAct,'f-pts-val':c.ptsActVal,
+    'f-notes':c.notes,'f-status':c.status,'f-bonus-type':c.bonusType||'cashback'};
+  Object.entries(m).forEach(([k,v])=>{const el=document.getElementById(k);if(el)el.value=v||'';});
+  document.getElementById('f-bonus-type').value=c.bonusType||'cashback';
+  onBonusTypeChange();
+  closeOverlay('detail-overlay');
+  document.getElementById('add-overlay').classList.add('open');
+}
+
+async function saveCard(){
+  const bt=document.getElementById('f-bonus-type').value;
+  const ptsAct=document.getElementById('f-pts-act').value;
+  const cpp=document.getElementById('f-cpp').value;
+  const existingCard=editingId?cards.find(x=>x.id===editingId):null;
+  const c={
+    id:editingId||uid(),
+    tradelineId:existingCard?.tradelineId||uid(),
+    bank:document.getElementById('f-bank').value.trim(),
+    name:document.getElementById('f-name').value.trim(),
+    last4:document.getElementById('f-last4').value.trim(),
+    openDate:document.getElementById('f-open').value,
+    closeDate:document.getElementById('f-close').value,
+    af:document.getElementById('f-af').value,
+    chexy:document.getElementById('f-chexy').value,
+    spendReq:document.getElementById('f-spend-req').value,
+    deadlineDays:document.getElementById('f-deadline').value||'90',
+    spendDone:document.getElementById('f-spend-done').value||'0',
+    bonusType:bt,
+    cbExp:bt==='cashback'?document.getElementById('f-cb-exp').value:'',
+    cbAct:bt==='cashback'?document.getElementById('f-cb-act').value:'',
+    ptsExp:bt==='points'?document.getElementById('f-pts-exp').value:'',
+    cpp:bt==='points'?cpp:'',
+    ptsAct:bt==='points'?ptsAct:'',
+    ptsActVal:bt==='points'&&ptsAct&&cpp?(parseFloat(ptsAct)*parseFloat(cpp)/100).toFixed(2):'',
+    status:document.getElementById('f-status').value,
+    notes:document.getElementById('f-notes').value.trim()
+  };
+  if(editingId){const idx=cards.findIndex(x=>x.id===editingId);if(idx>-1)cards[idx]=c;}
+  else cards.push(c);
+  closeOverlay('add-overlay');
+  render();
+  await dbUpsert(c);
+  showToast('Card saved ✓');
+}
+
+function openSwitchSheet(id){
+  switchingId=id;
+  ['sw-close','sw-name','sw-last4','sw-open','sw-af','sw-spend-req','sw-deadline','sw-chexy',
+   'sw-cb-exp','sw-cb-act','sw-pts-exp','sw-cpp','sw-pts-act','sw-pts-val','sw-notes'].forEach(i=>{
+    const el=document.getElementById(i);if(el)el.value='';
+  });
+  const today=new Date().toISOString().split('T')[0];
+  document.getElementById('sw-close').value=today;
+  document.getElementById('sw-open').value=today;
+  document.getElementById('sw-bonus-type').value='cashback';
+  onSwBonusTypeChange();
+  closeOverlay('detail-overlay');
+  document.getElementById('switch-overlay').classList.add('open');
+}
+
+async function doSwitch(){
+  const orig=cards.find(x=>x.id===switchingId);if(!orig)return;
+  orig.status='switched';
+  orig.closeDate=document.getElementById('sw-close').value;
+
+  const bt=document.getElementById('sw-bonus-type').value;
+  const ptsAct=document.getElementById('sw-pts-act').value;
+  const cpp=document.getElementById('sw-cpp').value;
+
+  const newCard={
+    id:uid(),
+    tradelineId:orig.tradelineId,
+    bank:orig.bank,
+    name:document.getElementById('sw-name').value.trim()||orig.name,
+    last4:document.getElementById('sw-last4').value.trim(),
+    openDate:document.getElementById('sw-open').value,
+    closeDate:'',
+    af:document.getElementById('sw-af').value,
+    chexy:document.getElementById('sw-chexy').value,
+    spendReq:document.getElementById('sw-spend-req').value,
+    deadlineDays:document.getElementById('sw-deadline').value||'90',
+    spendDone:'0',
+    bonusType:bt,
+    cbExp:bt==='cashback'?document.getElementById('sw-cb-exp').value:'',
+    cbAct:bt==='cashback'?document.getElementById('sw-cb-act').value:'',
+    ptsExp:bt==='points'?document.getElementById('sw-pts-exp').value:'',
+    cpp:bt==='points'?cpp:'',
+    ptsAct:bt==='points'?ptsAct:'',
+    ptsActVal:bt==='points'&&ptsAct&&cpp?(parseFloat(ptsAct)*parseFloat(cpp)/100).toFixed(2):'',
+    status:'active',
+    notes:document.getElementById('sw-notes').value.trim()
+  };
+  cards.push(newCard);
+  closeOverlay('switch-overlay');
+  render();
+  await dbUpsert(orig);
+  await dbUpsert(newCard);
+  showToast('Product switch saved ✓');
+}
+
+function openDetail(id){
+  const c=cards.find(x=>x.id===id);if(!c)return;
+  const profit=calcProfit(c);
+  const costs=(parseFloat(c.af)||0)+(parseFloat(c.chexy)||0);
+  const dl=daysLeft(c.openDate,c.deadlineDays);
+  const spendReq=parseFloat(c.spendReq)||0;
+  const spendDone=parseFloat(c.spendDone)||0;
+  const pct=spendReq>0?Math.min(100,Math.round(spendDone/spendReq*100)):0;
+
+  let bonusRows='';
+  if(c.bonusType==='points'){
+    const expVal=c.ptsExp&&c.cpp?(parseFloat(c.ptsExp)*parseFloat(c.cpp)/100).toFixed(2):'—';
+    bonusRows=`
+      <div class="ds"><span class="ds-lbl">Expected points</span><span class="ds-val">${c.ptsExp?parseInt(c.ptsExp).toLocaleString()+' pts':'—'}</span></div>
+      <div class="ds"><span class="ds-lbl">Expected value</span><span class="ds-val">${c.ptsExp?'$'+expVal:'—'} @ ${c.cpp||'?'}cpp</span></div>
+      <div class="ds"><span class="ds-lbl">Actual points</span><span class="ds-val">${c.ptsAct?parseInt(c.ptsAct).toLocaleString()+' pts':'—'}</span></div>
+      <div class="ds"><span class="ds-lbl">Actual bonus value</span><span class="ds-val">${c.ptsActVal?'$'+parseFloat(c.ptsActVal).toFixed(2):'—'}</span></div>`;
+  } else {
+    bonusRows=`
+      <div class="ds"><span class="ds-lbl">Expected cash back</span><span class="ds-val">${c.cbExp?fmtM(parseFloat(c.cbExp)):'—'}</span></div>
+      <div class="ds"><span class="ds-lbl">Actual cash back</span><span class="ds-val">${c.cbAct?fmtM(parseFloat(c.cbAct)):'—'}</span></div>`;
+  }
+
+  let prog='';
+  if(spendReq>0){
+    const isW=dl<=14,isU=dl<=5;
+    const fc=isU?'urgent':isW?'warn':'';
+    const dlC=isU?'dl-urgent':isW?'dl-warn':'dl-ok';
+    prog=`<div class="section-hd" style="margin-top:10px">Spend progress</div>
+    <div class="prog-wrap" style="margin-bottom:6px">
+      <div class="prog-labels"><span>${fmtM(spendDone)} of ${fmtM(spendReq)}</span><span>${pct}%</span></div>
+      <div class="prog-bar"><div class="prog-fill ${fc}" style="width:${pct}%"></div></div>
+      <div class="dl-label ${dlC}" style="margin-top:6px"><i class="ti ti-clock"></i> ${dl>0?dl+' days remaining':'Deadline passed'}</div>
+    </div>`;
+  }
+
+  const tl=tradeline(c);
+  let tlHtml='';
+  if(tl.length>1){
+    tlHtml=`<div class="section-hd" style="margin-top:14px">Tradeline history</div><div class="tl">`;
+    tl.forEach((t,i)=>{
+      const isLast=i===tl.length-1;
+      const p=calcProfit(t);
+      tlHtml+=`<div class="tl-item">
+        <div class="tl-dot-col"><div class="tl-dot ${isLast?'':'old'}"></div>${!isLast?'<div class="tl-line"></div>':''}</div>
+        <div class="tl-body">
+          <div class="tl-name">${t.name||'Unnamed'}${t.last4?' •••• '+t.last4:''} <span class="badge ${statusClass(t.status)}" style="font-size:10px;padding:2px 7px">${statusLabel(t.status)}</span></div>
+          <div class="tl-date">${t.openDate||'?'} → ${t.closeDate||'present'}</div>
+          <div class="tl-profit ${p>=0?'profit-pos':'profit-neg'}">${p>=0?'+':'−'}${fmtM(p)}</div>
+        </div>
+      </div>`;
+    });
+    tlHtml+='</div>';
+  }
+
+  document.getElementById('detail-content').innerHTML=`
+    <div class="sheet-handle"></div>
+    <button class="close-btn" onclick="closeOverlay('detail-overlay')"><i class="ti ti-x"></i></button>
+    <h2>${c.bank} ${c.name}</h2>
+    <p style="font-size:13px;color:var(--text2);margin-top:2px;margin-bottom:10px">${c.last4?'•••• '+c.last4+' · ':''}${statusLabel(c.status)}</p>
+    ${prog}
+    <div class="section-hd" style="margin-top:10px">Card details</div>
+    <div class="ds"><span class="ds-lbl">Opened</span><span class="ds-val">${c.openDate||'—'}</span></div>
+    <div class="ds"><span class="ds-lbl">Closed / switched</span><span class="ds-val">${c.closeDate||'—'}</span></div>
+    <div class="ds"><span class="ds-lbl">Annual fee</span><span class="ds-val">${c.af?fmtM(parseFloat(c.af)):'$0'}</span></div>
+    <div class="ds"><span class="ds-lbl">Chexy fee</span><span class="ds-val">${c.chexy?fmtM(parseFloat(c.chexy)):'$0'}</span></div>
+    <div class="section-hd" style="margin-top:14px">Bonus — ${c.bonusType==='points'?'Points':'Cash back'}</div>
+    ${bonusRows}
+    <div class="section-hd" style="margin-top:14px">Profit</div>
+    <div class="ds"><span class="ds-lbl">Total costs</span><span class="ds-val">${fmtM(costs)}</span></div>
+    <div class="ds"><span class="ds-lbl">Net profit</span><span class="ds-val ${profit>=0?'profit-pos':'profit-neg'}">${profit>=0?'+':'−'}${fmtM(profit)}</span></div>
+    ${tlHtml}
+    ${c.notes?`<div class="section-hd" style="margin-top:14px">Notes</div><div class="notes-box">${c.notes}</div>`:''}
+    <div class="action-row">
+      <button class="btn-sec" onclick="editCard('${c.id}')"><i class="ti ti-edit"></i> Edit</button>
+      <button class="btn-sec" onclick="openSwitchSheet('${c.id}')"><i class="ti ti-arrow-fork"></i> Product switch</button>
+    </div>
+    <button class="btn-danger" onclick="deleteCard('${c.id}')"><i class="ti ti-trash"></i> Delete card</button>
+  `;
+  document.getElementById('detail-overlay').classList.add('open');
+}
+
+async function deleteCard(id){
+  if(!confirm('Delete this card? This cannot be undone.')) return;
+  cards=cards.filter(c=>c.id!==id);
+  closeOverlay('detail-overlay');
+  render();
+  await dbDelete(id);
+  showToast('Card deleted');
+}
+
+// Close overlays on backdrop tap
+document.querySelectorAll('.overlay').forEach(o=>{
+  o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');});
+});
+
+// Boot
+const cached=localStorage.getItem('churn_cache');
+if(cached){cards=JSON.parse(cached);render();}
+dbFetch();
+</script>
+
+<!-- Service Worker registration -->
+<script>
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(e=>console.warn('SW reg failed',e));
+}
+</script>
+</body>
+</html>
